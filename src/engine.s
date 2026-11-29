@@ -622,8 +622,30 @@ tryAttack:
         jsr     pickMove
         bcs     startBuf
         rts
+; A = move id.  Every attack starts here: strings, cancels AND moves that link from
+; neutral while the opponent is still in hitstun.  A move used 3 times in the live
+; combo is refused on all three routes (the buffered press stays, so the cancel
+; path can still find another move for that button).
 startBuf:
         .a16
+        pha
+        asl     a
+        tay
+        lda     bitTab,y
+        and     fUsed3,x
+        beq     @ok
+        txa                             ; used up: only while the combo is live
+        eor     #2
+        tay
+        lda     fState,y
+        cmp     #ST_HIT
+        beq     @cap
+        cmp     #ST_AIR
+        bne     @ok
+@cap:   pla
+        clc
+        rts
+@ok:    pla
         stz     fBufT,x
         jsr     startAttack
         sec
