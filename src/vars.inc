@@ -56,6 +56,11 @@ npt:    .res 3          ; NMI-only long pointer
 ntmp0:  .res 2          ; NMI-only scratch
 ntmp1:  .res 2
 ntmp2:  .res 2
+ntmp3:  .res 2
+ntmp4:  .res 2
+ntmp5:  .res 2
+ntmp6:  .res 2
+ntmp7:  .res 2
 palDirty: .res 1
 dimLvl: .res 1          ; screen dim (0 = full brightness)
 sndSeq: .res 1          ; opponent slot (0/2)
@@ -63,7 +68,7 @@ sndSeq: .res 1          ; opponent slot (0/2)
 ; ---------------------------------------------------------------- low WRAM
 .segment "BSS"
 oamBuf: .res 544
-hudBuf: .res 256
+hudBuf: .res 320          ; 5 rows of 32 (BG3 rows 1-5)
 ; per fighter (index 0 / 2)
 fX:     .res 4          ; position, hu relative to arena centre
 fZ:     .res 4

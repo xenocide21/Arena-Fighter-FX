@@ -15,10 +15,12 @@
 .smart
 .include "consts.inc"
 .include "fighters.inc"
+.include "arenas.inc"
 .include "regs.inc"
 
-.import m7_vram0, persp_A0, persp_A1, persp_B0, persp_B1, persp_C0, persp_C1, persp_D0, persp_D1
-.import sky_r, bg_pal, pan_tiles, pan_map, font2, bar2, obj_tiles
+.import persp_A0, persp_A1, persp_B0, persp_B1, persp_C0, persp_C1, persp_D0, persp_D1
+.import arenaTab
+.import bg_pal, font2, bar2, obj_tiles
 .import gsu_code, gsu_circ, sin8, cos8, recip, atan64, scale8
 .import ch0_frames, ch0_anim, ch0_balls, ch0_nballs, ch0_pal, ch0_move
 .import ch1_frames, ch1_anim, ch1_balls, ch1_nballs, ch1_pal, ch1_move
@@ -92,6 +94,12 @@ mainLoop:
         sta     lastNmi
 @tick:  jsr     readPads
         jsr     gameTick
+        lda     dispMode
+        bne     :+
+        rep     #$20
+        jsr     partTick
+        sep     #$20
+:
         dec     tickN
         bne     @tick
         lda     dispMode
@@ -228,7 +236,7 @@ nmi:
         stx     A1T0L
         lda     #$80
         sta     A1B0
-        ldx     #128*2
+        ldx     #160*2
         stx     DAS0L
         lda     #$01
         sta     MDMAEN
@@ -250,7 +258,8 @@ nmi:
         stx     DAS0L
         lda     #$01
         sta     MDMAEN
-:       lda     #$0F
+:       jsr     arenaNmi            ; parallax table, palette animation, ch0 back to HDMA
+        lda     #$0F
         sec
         sbc     dimLvl
         sta     INIDISP
@@ -404,9 +413,6 @@ clearRam:
 loadGraphics:
         lda     #$80
         sta     VMAIN               ; increment after high byte
-        VRAM_DMA m7_vram0, $0000, $8000      ; Mode 7: map (low bytes) + 8bpp tiles (high bytes), words 0-$3FFF
-        VRAM_DMA pan_tiles, $4000, PAN_TILES*32
-        VRAM_DMA pan_map, $4800, 4096
         VRAM_DMA font2, $5000, 64*16
         VRAM_DMA bar2, $5200, 9*16
         VRAM_DMA logo2, $5000 + LOGO_T0 * 8, LOGO_NT * 16
@@ -431,6 +437,10 @@ loadGraphics:
         stx     DAS0L
         lda     #$01
         sta     MDMAEN
+        ; the arena: Mode 7 floor, BG2 panorama, BG palettes 1-7, particle tiles + OBJ palette 5
+        jsr     loadArena
+        sep     #$20
+        .a8
         ; OBJ palette 7: shadow (black, drawn with half colour math)
         lda     #$F0
         sta     CGADD
@@ -516,26 +526,11 @@ setupHdma:
 :       stx     A1T6L
         lda     #^hdmaLayers
         sta     A1B6
-        lda     #$01
-        sta     DMAP7
         lda     #<CGADSUB
         sta     BBAD7
-        ldx     #.loword(sky_r)
-        lda     scene
-        cmp     #SC_TITLE
-        bne     :+
-        ldx     #.loword(skyT)
-:       stx     A1T7L
-        lda     #^sky_r
-        sta     A1B7
-        lda     scene
-        cmp     #SC_TITLE
-        bne     :+
-        lda     #^skyT
-        sta     A1B7
-:
+        jsr     arenaHdma               ; ch7 sky of this arena, ch0 BG2 parallax
         jsr     setPerspective
-        lda     #%11111110
+        lda     #%11111111
         sta     HDMAEN
         rts
 
@@ -543,15 +538,6 @@ hdmaMode:   .byte FLOOR0, $09, 1, $07, 0
 hdmaLayers: .byte HORIZON, $16, $00, FOG, $10, $00, 1, $11, $01, 0
 ; home screen: the bottom 48 lines go back to Mode 1 for the logo band (BG3 + sprites)
 BAND = 176
-skyT:
-.repeat HORIZON + FOG, I
-        .byte   1, $20, $A0 | (4 + 20 * I / (HORIZON + FOG))
-.endrep
-        .byte   BAND - FLOOR0, $50, $E0
-        .byte   2, $20, $60 | 22        ; gold trim on top of the band
-        .byte   2, $20, $60 | 9
-        .byte   1, $00, $E0
-        .byte   0
 hdmaModeT:   .byte FLOOR0, $09, BAND - FLOOR0, $07, 1, $09, 0
 hdmaLayersT: .byte HORIZON, $16, $00, FOG, $10, $00, BAND - FLOOR0, $11, $01, 1, $14, $00, 0
 
@@ -560,13 +546,14 @@ hdmaLayersT: .byte HORIZON, $16, $00, FOG, $10, $00, BAND - FLOOR0, $11, $01, 1,
 .include "game.s"
 .include "sound.s"
 .include "menu.s"
+.include "arena.s"
 
 ; -----------------------------------------------------------------------------
 .segment "HEADER"
         .byte   "ARENA FIGHTER        "  ; 21 bytes
         .byte   $30                 ; LoROM + FastROM
         .byte   $15                 ; Super FX (GSU-2) + RAM + battery
-        .byte   $0A                 ; 1 MB
+        .byte   $0B                 ; 2 MB (the second megabyte holds the arenas)
         .byte   $06                 ; 64 KB battery-backed Game Pak RAM (records at $70:F000)
         .byte   $01
         .byte   $33

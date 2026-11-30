@@ -31,6 +31,7 @@ It uses a Mode 7 perspective arena, a rotating camera and ball-jointed fighters 
 ### Character select
 
 - **Left/Right**: change fighter. The fighters are shown live in the arena.
+- **L/R** (2 Player and Practice): change arena. Tournament bouts and the attract demo pick a random arena.
 - **Any button**: lock in.
 - **Same fighter for both players**: player 2 gets an alternate costume.
 
@@ -221,8 +222,8 @@ Requirements: cc65 (`ca65`/`ld65`) and python3 with Pillow.
 ### Tools
 
 - `tools/gen_assets.py`: builds the following:
-  - Mode 7 arena floor and perspective HDMA tables (256 yaw angles)
-  - Sky and panorama
+  - Perspective HDMA tables for the Mode 7 floor (256 yaw angles)
+  - The original arena's floor and panorama (arena 0)
   - Font and HUD tiles
   - Ball sprites and maths tables
 - `tools/model.py`: the sculpted polygon models (parts, shapes, shading, costumes) and the preview renderer.
@@ -230,6 +231,7 @@ Requirements: cc65 (`ca65`/`ld65`) and python3 with Pillow.
 - `test/snesrun.py`: headless snes9x (libretro) runner for input scripts, screenshots and frame stats
   (`test/valka_fight.txt`, `test/valka_select.txt`); `test/snes9x_fxdbg.patch` adds Super FX busy-time
   counters and a legacy-timing switch to the core.
+- `tools/arenas.py` + `tools/arena_lib.py` + `tools/arena_designs.py`: the 21 arenas (see below).
 - `tools/fighters.py`: all fighter data in plain Python:
   - Proportions, colours, stances, limb segments (polygons) and the rounded parts (head, joints, hair, accessories)
   - Keyframed animations, baked by forward kinematics into joint positions (int8)
@@ -248,6 +250,36 @@ Requirements: cc65 (`ca65`/`ld65`) and python3 with Pillow.
 | `engine.s` | Fighting engine: state machine, hit detection, guard, juggles, throws, ring-out, rounds, HUD, CPU AI, title/select/arcade/versus |
 | `game.s` | Pads, palettes, animation frame pointers, camera follow |
 | `sound.s` | SPC upload and sound/music calls |
+
+## Arenas
+
+21 arenas: the original TEMPLE RING plus THE FOUNDRY, UNDERGROUND STATION, ROOFTOP SHOWDOWN,
+PARKING STRUCTURE, THE COLOSSEUM, SACRED COURTYARD, CASTLE RUINS, TEMPLE OF THE SUN, ORBITAL
+HANGAR, NEON DISTRICT, ALIEN WASTELAND, CONTAINMENT FACILITY, SKY TEMPLE, THE INFERNO, SUNKEN
+CITY, HAUNTED CARNIVAL, UNDERGROUND FIGHT CLUB, TROPICAL BEACH, MOUNTAIN DOJO and LAST STOP
+(`preview/arenas_rom.png`, in-game; `preview/arenas/*.png`, generator previews).
+
+They use the display layers the engine already had; the Super FX stays reserved for the
+fighters, so arenas cost no Super FX time:
+- **Floor:** Mode 7, 1024x1024 texels, up to 256 unique tiles and 64 colours each. The fighting
+  ring is always the engine's ring-out octagon; only its surface and the surroundings change.
+  A floor that needs more tiles is folded down to 256 by merging the least used ones into
+  their closest match.
+- **Panorama:** BG2, 512 px for 360 degrees, 3 x 15 colours, up to 280 tiles (packed into the
+  BG2 map's never-shown rows and the free VRAM after the BG3 map). It's drawn in horizontal
+  bands that each scroll at their own rate (HDMA channel 0, set up again after the NMI's
+  DMAs). The camera orbits the fighters, so distant scenery moves at the full camera rate and
+  things near the ring move at half speed. A band edge always falls on a row that is all sky
+  or solid, so nothing shears.
+- **Sky:** a per-arena colour-math gradient (HDMA, two colour channels per line), which is also
+  the haze at the horizon.
+- **Animation:** up to 6 CGRAM colours cycled by the NMI per arena (lava flows, glowing seams,
+  neon, flickering tubes, lightning, surf, caustics, chasing lights).
+- **Weather:** up to 16 sprites in two groups (snow, petals, embers, ash, rain, bubbles, dust,
+  tumbleweeds), OBJ palette 3, written straight into OAM.
+- **Memory:** about 390 KB of LZ-compressed data in the ROM's second megabyte (the ROM is
+  2 MB now). Arenas are unpacked into $7F:0000 and DMA'd into VRAM when one is loaded (display
+  off). VRAM, OAM and CGRAM layouts are otherwise unchanged.
 
 ## Roadmap
 

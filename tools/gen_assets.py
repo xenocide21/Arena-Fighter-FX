@@ -100,7 +100,8 @@ for i, t in enumerate(tmap):
 for ti, t in enumerate(tiles):
     for p in range(64):
         m7[(ti * 64 + p) * 2 + 1] = (t[p] + 64) if True else 0
-blob("m7_vram0", m7, 2)
+import numpy as _np
+_np.save(os.path.join(OUT, "classic_floor.npy"), _np.array(floor, _np.uint8))   # arena 0 for tools/arenas.py
 floorpal = [c5(*c) for c in floor_pal]
 consts["FLOOR_TILES"] = len(tiles)
 prev = Image.new("RGB", (MAPW // 2, MAPW // 2))
@@ -161,7 +162,7 @@ for y in range(HORIZON + FOG):
 sky_r += bytes([1, 0x50, 0xE0])
 sky_r += bytes([0])
 sky_g = sky_b = b"\0"
-blob("sky_r", sky_r)
+# (the sky is per arena now: tools/arenas.py)
 
 # panorama: 512 x 40 px silhouette band (mountains + temple columns), 4bpp, palette 1
 PW, PH = 512, 48
@@ -206,9 +207,8 @@ def tiles4(img, w, h):
             mp.append(idx[k])
     return out, mp
 
+_np.save(os.path.join(OUT, "classic_pan.npy"), _np.array(pan, _np.uint8))       # arena 0 for tools/arenas.py
 pt, pm = tiles4(pan, PW, PH)
-consts["PAN_TILES"] = len(pt)
-blob("pan_tiles", b"".join(pt), 13)
 # BG2 map 64x32: panorama rows placed at tile rows 3..8 (so it sits just above the horizon)
 bg2 = bytearray(64 * 32 * 2)
 ROW0 = HORIZON // 8 - PH // 8          # bottom of the band touches the horizon
@@ -218,7 +218,7 @@ for ty in range(PH // 8):
         e = t | (1 << 10)                    # palette 1
         pos = ((ty + ROW0) * 32 + (tx % 32)) + (0 if tx < 32 else 32 * 32)
         bg2[pos * 2] = e & 0xFF; bg2[pos * 2 + 1] = e >> 8
-blob("pan_map", bg2, 13)
+# (the panorama is per arena now: tools/arenas.py)
 
 # 2bpp font (5x7 in 8x8), ASCII 32..95, palette 0 entries 1..3 (fill, shadow, highlight)
 FONT = {}

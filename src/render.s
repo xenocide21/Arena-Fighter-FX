@@ -1018,6 +1018,7 @@ buildOAM:
         jsr     shadowOne
         ldx     #40
         jsr     shadowOne
+        jsr     partOAM                 ; weather, behind the fighters
         ; hide the rest
         lda     oamN
         asl     a

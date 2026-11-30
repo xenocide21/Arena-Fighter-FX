@@ -141,9 +141,12 @@ enterMenuDisplay:
 enterFightDisplay:
         .a16
         lda     dispMode
-        bne     :+
+        bne     reloadFightDisplay
         rts
-:       jsr     dispOff
+; (also: a new arena while already in the fight display)
+reloadFightDisplay:
+        .a16
+        jsr     dispOff
         MA8
         jsr     initHardware
         jsr     loadGraphics
