@@ -2877,13 +2877,13 @@ selectTick:
         lda     #SFX_CONFIRM
         jsr     playSfx
         jmp     toMenu
-@nob:   lda     gmode                   ; versus / practice: L / R choose the arena
+@nob:   lda     gmode                   ; versus / practice: up / down (or L / R) choose the arena
         beq     @noar
         lda     padP
         ora     padP+2
-        and     #(PAD_L | PAD_R)
+        and     #(PAD_L | PAD_R | PAD_UP | PAD_DOWN)
         beq     @noar
-        and     #PAD_R
+        and     #(PAD_R | PAD_DOWN)
         beq     :+
         lda     arPick
         inc     a
@@ -3334,7 +3334,7 @@ hudCompose:
         ldx     #2
         ldy     #(192 + 22 * 2)
         jsr     hudStyle
-        jsr     hudArena                ; row 4: the arena (L / R picks it in versus and practice)
+        jsr     hudArena                ; row 4: the arena (up / down picks it in versus and practice)
         lda     gmode
         beq     :+
         ldy     #.loword(txtArL)
@@ -3535,8 +3535,8 @@ hudArena:
         tay
         lda     #4
         jmp     hudCenter
-txtArL: .byte "L<", 0
-txtArR: .byte ">R", 0
+txtArL: .byte "UP", 0
+txtArR: .byte "DN", 0
 
 ; X = slot, Y = hud offset: style name, or READY! once locked in
 hudStyle:

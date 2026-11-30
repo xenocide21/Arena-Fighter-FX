@@ -44,7 +44,13 @@ dispOff:
         lda     #SCMR_CPU
         sta     GSU_SCMR
         stz     upState
-        stz     HDMAEN
+        lda     up2Pend                 ; a half-uploaded frame never went on screen:
+        beq     :+                      ; its tile set is still the hidden one
+        lda     backSetBit+1
+        eor     #1
+        sta     backSetBit+1
+        stz     up2Pend
+:       stz     HDMAEN
         MA16
         rts
 

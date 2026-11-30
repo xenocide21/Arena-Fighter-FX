@@ -187,6 +187,21 @@ bSX2:   .res 160
 bSY2:   .res 160
 bSz2:   .res 80
 dbgUp:  .res 2
+dbgVmax: .res 2
+dbgVh1: .res 2
+dbgVh2: .res 2
+dbgVhud: .res 2
+nmiKind: .res 2
+panShow: .res 2
+up2Pend: .res 1
+upCopy: .res 1
+upSet:  .res 1
+cM7x:   .res 2
+cM7y:   .res 2
+cM7h:   .res 2
+cM7v:   .res 2
+cPanX:  .res 2
+cYaw:   .res 2
 bShp:   .res 160
 fFlip:  .res 4
 shapeDirty: .res 1
@@ -260,4 +275,6 @@ bandDirty: .res 2
 .segment "BSS7E"
 scrBuf: .res 32 * 28 * 2
 bandBuf: .res 5 * 32 * 2
+up2Buf: .res 3072
+oamShad: .res 544
 .segment "BSS"

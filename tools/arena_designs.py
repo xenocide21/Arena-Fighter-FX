@@ -339,7 +339,7 @@ def station():
     put(fl, outside & (ax >= 330) & (ax < 346), conc[0])
     far = outside & (ax >= 346)
     put(fl, far, plates(X, Y, 16, [conc[0], conc[2]], grout, 7))
-    ar.anim(ar.fcg(light), 2, [(176, 174, 160)] * 9 + [(120, 120, 112), (176, 174, 160), (110, 110, 104), (176, 174, 160)] + [(176, 174, 160)] * 3)
+    # steady floor light (flicker read as a glitch)
     # --- panorama: tiled wall, pillars, tunnel mouths, signs; ceiling with tubes
     wall = [ar.pc(1, j, c) for j, c in enumerate([(120, 120, 114), (96, 96, 92), (70, 70, 68), (48, 48, 48), (28, 28, 30), (16, 16, 18), (150, 148, 140)], 1)]
     yl = [ar.pc(2, j, c) for j, c in enumerate([(200, 170, 60), (140, 118, 44), (230, 230, 214), (180, 180, 170), (60, 60, 70), (36, 40, 56)], 1)]
@@ -482,7 +482,7 @@ def parking():
     cracks(fl, ~ring, 8, crack, 8, 40)
     # the ring: painted yellow curb line, faded
     put(fl, rim, np.where(bayer(X, Y, 10), yel, yel2))
-    ar.anim(ar.fcg(lit), 2, [(136, 134, 126)] * 12 + [(104, 104, 100), (136, 134, 126), (100, 100, 96), (136, 134, 126)])
+    # steady floor light (flicker read as a glitch)
     # --- panorama: ceiling slab with tube lights, pillars, distant ramp and openings
     gr = [ar.pc(1, j, c) for j, c in enumerate([(124, 124, 120), (104, 104, 100), (86, 86, 84), (68, 68, 66), (50, 50, 50), (34, 34, 36), (150, 150, 144)], 1)]
     lt = [ar.pc(2, j, c) for j, c in enumerate([(236, 236, 220), (180, 186, 196), (130, 140, 160), (90, 100, 120), (170, 150, 70), (60, 60, 62)], 1)]
@@ -895,7 +895,7 @@ def neon():
     str_ = (hash2(X // 8, Y // 64, 104) % 6 == 0) & ((Y % 64) < 40) & ((X % 8) < 2)
     av[str_ & (hash2(X // 8, Y, 105) % 3 > 0)] = refl[0]
     put(fl, ~ring, av)
-    ar.anim(ar.fcg(pink), 2, [(255, 60, 180)] * 13 + [(120, 30, 90), (255, 60, 180), (80, 20, 60)])
+    # steady floor reflection (flicker read as a glitch)
     ar.anim(ar.fcg(cyan), 4, [mix((20, 140, 200), (80, 255, 255), 0.5 + 0.5 * math.sin(i / 8 * 2 * math.pi)) for i in range(8)])
     ar.anim(ar.fcg(refl[0]), 8, [(60, 30, 90), (80, 36, 110), (100, 40, 120), (80, 36, 110)])
     ar.anim(ar.fcg(refl[1]), 8, [(30, 40, 90), (36, 60, 110), (40, 80, 130), (36, 60, 110)])

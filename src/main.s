@@ -142,14 +142,24 @@ nmi:
         tcd
         sep     #$20
         lda     RDNMI
+        ldx     #0
+        stx     nmiKind
         lda     dispMode
         beq     :+
         jsr     menuNmi
         jmp     @done
-:       ; ---- Super FX frame upload: all fighter tiles + OAM + camera in one go.
-        ; 6 KB is a little more than vblank holds, so the screen stays blanked until
-        ; the DMA is done (a few lines of top overscan at most).
-        lda     upState
+:       ; ---- Super FX frame upload, split over two vblanks so no VRAM write ever runs
+        ; into the picture (6 KB + OAM is more than one vblank holds):
+        ;   NMI 1: tiles 0..3071 -> hidden set; after the PPU work, tiles 3072.. and OAM
+        ;          are copied to work RAM and the GSU is released for the next frame
+        ;   NMI 2: the rest from work RAM, OAM, camera -> the new set goes on screen
+        lda     palDirty            ; palette load due: the upload waits a frame
+        beq     :+
+        jmp     @common
+:       lda     up2Pend
+        beq     :+
+        jmp     @half2
+:       lda     upState
         bne     :+
         jmp     @common
 :       lda     GSU_SFR
@@ -157,14 +167,13 @@ nmi:
         beq     :+
         inc     dbgBusy
         jmp     @common             ; still drawing
-:       lda     #$80
-        sta     INIDISP
-        lda     #SCMR_CPU
+:       lda     #SCMR_CPU
         sta     GSU_SCMR
         lda     #$80
         sta     VMAIN
         ldx     #$6000
         lda     backSetBit+1
+        sta     upSet
         beq     :+
         ldx     #$7000
 :       stx     VMADDL
@@ -174,55 +183,93 @@ nmi:
         stx     A1T0L
         lda     #$70
         sta     A1B0
-        ldx     #6144
+        ldx     #UPHALF
         stx     DAS0L
         lda     #$01
         sta     MDMAEN
-        ; OAM
+        lda     backSetBit+1        ; frames built from now on go to the other set
+        eor     #1
+        sta     backSetBit+1
+        ldx     m7x                 ; this frame's camera, for NMI 2
+        stx     cM7x
+        ldx     m7y
+        stx     cM7y
+        ldx     m7h
+        stx     cM7h
+        ldx     m7v
+        stx     cM7v
+        ldx     panX
+        stx     cPanX
+        ldx     pYaw
+        stx     cYaw
+        lda     #1
+        sta     upCopy
+        ldx     #2
+        stx     nmiKind
+        jmp     @common
+@half2: stz     up2Pend
+        ldx     #4
+        stx     nmiKind
+        lda     cM7x
+        sta     M7X
+        lda     cM7x+1
+        sta     M7X
+        lda     cM7y
+        sta     M7Y
+        lda     cM7y+1
+        sta     M7Y
+        lda     cM7h
+        sta     M7HOFS
+        lda     cM7h+1
+        sta     M7HOFS
+        lda     cM7v
+        sta     M7VOFS
+        lda     cM7v+1
+        sta     M7VOFS
+        ldx     cPanX
+        stx     panShow             ; the panorama moves with the floor, not ahead of it
+        lda     cPanX
+        sta     BG2HOFS
+        lda     cPanX+1
+        sta     BG2HOFS
+        jsr     setPerspective
+        lda     #$80
+        sta     VMAIN
+        ldx     #$6000 + UPHALF / 2
+        lda     upSet
+        beq     :+
+        ldx     #$7000 + UPHALF / 2
+:       stx     VMADDL
+        ldx     #$1801
+        stx     DMAP0
+        ldx     #.loword(up2Buf)
+        stx     A1T0L
+        lda     #^up2Buf
+        sta     A1B0
+        ldx     #6144 - UPHALF
+        stx     DAS0L
+        lda     #$01
+        sta     MDMAEN
         stz     OAMADDL
         stz     OAMADDH
         ldx     #$0400
         stx     DMAP0               ; mode 0 -> $2104
-        ldx     #oamBuf
+        ldx     #.loword(oamShad)
         stx     A1T0L
-        lda     #$80
+        lda     #^oamShad
         sta     A1B0
         ldx     #544
         stx     DAS0L
         lda     #$01
         sta     MDMAEN
-        ; Mode 7 centre / scroll for this frame's camera
-        lda     m7x
-        sta     M7X
-        lda     m7x+1
-        sta     M7X
-        lda     m7y
-        sta     M7Y
-        lda     m7y+1
-        sta     M7Y
-        lda     m7h
-        sta     M7HOFS
-        lda     m7h+1
-        sta     M7HOFS
-        lda     m7v
-        sta     M7VOFS
-        lda     m7v+1
-        sta     M7VOFS
-        lda     panX
-        sta     BG2HOFS
-        lda     panX+1
-        sta     BG2HOFS
-        jsr     setPerspective
-        lda     backSetBit+1        ; the next frame goes to the other tile set
-        eor     #1
-        sta     backSetBit+1
-        stz     upState
         inc     dbgUp
 @common:
         ; fighter palettes (after a character change)
         lda     palDirty
         beq     :+
         stz     palDirty
+        ldx     #6
+        stx     nmiKind
         jsr     loadFighterPalettes
 :       ; HUD rows (BG3 map rows 1..4) if changed
         lda     hudDirty
@@ -265,6 +312,11 @@ nmi:
         sec
         sbc     dimLvl
         sta     INIDISP
+        jsr     nmiLines
+        lda     upCopy              ; after all PPU writes: may run into the picture
+        beq     @done
+        stz     upCopy
+        jsr     upToWram
 @done:
         inc     nmiFlag
         rep     #$30
@@ -278,6 +330,66 @@ nmi:
 irq:
         rti
 
+UPHALF = 3072
+; NMI 1 tail: GSU RAM tiles UPHALF.. -> up2Buf (DMA via WMDATA), oamBuf -> oamShad,
+; then the GSU is free to draw the next frame
+upToWram:
+        .a8
+        .i16
+        ldx     #.loword(up2Buf)
+        stx     $2181               ; WMADDL/M
+        lda     #^up2Buf
+        sta     $2183
+        ldx     #$8000              ; A -> B, fixed B address
+        stx     DMAP0               ; DMAP0 = 0, BBAD0 = $80 ($2180 WMDATA)
+        ldx     #$0800 + UPHALF
+        stx     A1T0L
+        lda     #$70
+        sta     A1B0
+        ldx     #6144 - UPHALF
+        stx     DAS0L
+        lda     #$01
+        sta     MDMAEN
+        rep     #$30
+        .a16
+        phb
+        lda     #544 - 1
+        ldx     #.loword(oamBuf)
+        ldy     #.loword(oamShad)
+        mvn     #$7E, #^oamShad
+        plb
+        sep     #$20
+        .a8
+        lda     #1
+        sta     up2Pend
+        stz     upState             ; the GSU may start the next frame
+        rts
+
+; debug: dbgVmax = most scanlines any fight NMI has taken (vblank is 37; more = into the picture)
+nmiLines:
+        .a8
+        lda     $213F               ; reset the OPVCT read flip-flop
+        lda     $2137               ; latch H/V counters
+        lda     $213D
+        xba
+        lda     $213D
+        and     #$01
+        xba
+        rep     #$20
+        .a16
+        cmp     #225
+        bcs     :+
+        adc     #262
+:       sec
+        sbc     #225
+        ldx     nmiKind
+        cmp     dbgVmax,x
+        bcc     :+
+        sta     dbgVmax,x
+:       sep     #$20
+        .a8
+        rts
+
 ; -----------------------------------------------------------------------------
 ; HDMA source for M7A..D: table of the current yaw (angles >= 128 live in the next bank)
 setPerspective:
@@ -286,13 +398,13 @@ setPerspective:
         .a16
         .i16
         phx
-        lda     pYaw
+        lda     cYaw
         and     #$003F
         asl     a
         tax
         lda     f:perspOff,x
         sta     ntmp1               ; offset within the bank
-        lda     pYaw
+        lda     cYaw
         and     #$00C0
         lsr     a
         lsr     a
@@ -486,6 +598,12 @@ setupHdma:
         lda     #<CGADSUB
         sta     BBAD7
         jsr     arenaHdma               ; ch7 sky of this arena, ch3 BG2 parallax
+        rep     #$20
+        lda     pYaw
+        sta     cYaw
+        lda     panX
+        sta     panShow
+        sep     #$20
         jsr     setPerspective
         lda     #%11101110              ; ch0 stays free for the NMI's DMA (HDMA on a channel
         sta     HDMAEN                  ; mid-DMA would cut the fighter-tile upload short)

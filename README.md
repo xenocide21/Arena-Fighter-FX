@@ -31,7 +31,7 @@ It uses a Mode 7 perspective arena, a rotating camera and ball-jointed fighters 
 ### Character select
 
 - **Left/Right**: change fighter. The fighters are shown live in the arena.
-- **L/R** (2 Player and Practice): change arena. Tournament bouts and the attract demo pick a random arena.
+- **Up/Down** (or L/R, 2 Player and Practice): change arena. Left/Right changes the fighter. Tournament bouts and the attract demo pick a random arena.
 - **Any button**: lock in.
 - **Same fighter for both players**: player 2 gets an alternate costume.
 
@@ -198,7 +198,7 @@ the exact Super FX maths.
    - in the common 2×3 box, plots each scanline inline, including the ink border, straight into sprite-format tiles (GSU "OBJ mode")
 
    Each character's shapes (~2 KB) are uploaded into Game Pak RAM when the matchup changes.
-3. **The NMI** uploads the finished 6 KB of tiles in one vblank, double-buffered between the two sprite name tables, together with OAM and the camera.
+3. **The NMI** uploads the finished 6 KB of tiles over two vblanks into the hidden one of the two sprite name tables. The first half goes straight from Game Pak RAM; the second half and OAM are copied to work RAM right after it, so the Super FX starts the next frame at once. The next vblank sends the rest with OAM and the camera and swaps tables. Every VRAM, OAM and CGRAM write stays inside vblank (about 32 of 37 lines at most).
 
 The 65816 builds frame N+1 while the GSU draws frame N.
 
@@ -209,7 +209,7 @@ The Super FX effects:
 - **KO slow motion:** about a second of half-speed after the knockout blow.
 
 Performance: 30 fps in snes9x's legacy Super FX timing, with ~60 polygons per fighter. Current snes9x
-(cycle-accurate Super FX, closer to real hardware) measures about 12 fps in fights; see TODO.md. The tile upload is a little more than one vblank holds, so the screen is blanked for a few lines at the very top (inside TV overscan).
+(cycle-accurate Super FX, closer to real hardware) measures about 12 fps in fights; see TODO.md.
 
 ## Building
 

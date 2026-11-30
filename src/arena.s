@@ -498,7 +498,7 @@ arenaPar:
         lda     arBand+1,x              ; speed
         and     #$00FF
         sta     ntmp0
-        lda     panX
+        lda     panShow
         lsr     ntmp0                   ; speed 1 -> /4, 2 -> /2, 4 -> *1
         bcc     :+
         lsr     a
