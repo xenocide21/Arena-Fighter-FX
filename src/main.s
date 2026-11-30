@@ -6,6 +6,8 @@
 ;    0..71   Mode 1: sky gradient (colour math), panorama (BG2), HUD (BG3), sprites
 ;    72..81  fog band: backdrop only + sprites
 ;    82..223 Mode 7: perspective floor (BG1), sprites, half-transparent shadows
+;  HDMA: ch1 M7A/B, ch2 M7C/D, ch3 BG2 parallax, ch5 BGMODE, ch6 TM/TS, ch7 sky.
+;  ch0 is only ever general DMA (the NMI's fighter-tile upload runs past vblank).
 ;
 ;  World units: "hu" = half floor texels.  Fighter positions are relative to the
 ;  arena centre (map texel 512,512).  Camera yaw a (0..255): right = (cos a, sin a),
@@ -18,7 +20,7 @@
 .include "arenas.inc"
 .include "regs.inc"
 
-.import persp_A0, persp_A1, persp_B0, persp_B1, persp_C0, persp_C1, persp_D0, persp_D1
+.import persp_AB0, persp_AB1, persp_AB2, persp_AB3, persp_CD0, persp_CD1, persp_CD2, persp_CD3
 .import arenaTab
 .import bg_pal, font2, bar2, obj_tiles
 .import gsu_code, gsu_circ, sin8, cos8, recip, atan64, scale8
@@ -279,91 +281,52 @@ irq:
 ; -----------------------------------------------------------------------------
 ; HDMA source for M7A..D: table of the current yaw (angles >= 128 live in the next bank)
 setPerspective:
-        rep     #$20
+        ; tables for the current yaw: 64 angles per bank, PERSP_TAB_SIZE bytes each
+        rep     #$30
         .a16
+        .i16
+        phx
         lda     pYaw
-        and     #$007F
-        sta     ntmp0
-        asl     a                   ; *217 = *256 - *32 - *4 - *2 - *1
+        and     #$003F
         asl     a
-        asl     a
-        asl     a
-        asl     a
-        sta     ntmp1                ; *32
-        lda     ntmp0
-        xba                         ; *256
-        sec
-        sbc     ntmp1
-        sbc     ntmp0
-        sbc     ntmp0
-        sbc     ntmp0
-        sbc     ntmp0
-        sbc     ntmp0
-        sbc     ntmp0
-        sbc     ntmp0                ; 256-32-7 = 217
-        sta     ntmp1                ; offset within the half-table
-        sep     #$20
-        .a8
+        tax
+        lda     f:perspOff,x
+        sta     ntmp1               ; offset within the bank
         lda     pYaw
-        bmi     @hi
-        rep     #$20
-        .a16
-        lda     #.loword(persp_A0)
+        and     #$00C0
+        lsr     a
+        lsr     a
+        lsr     a
+        lsr     a
+        lsr     a                   ; quarter * 2
+        tax
+        lda     f:perspAB,x
         clc
         adc     ntmp1
         sta     A1T1L
-        lda     #.loword(persp_B0)
+        lda     f:perspCD,x
         clc
         adc     ntmp1
         sta     A1T2L
-        lda     #.loword(persp_C0)
-        clc
-        adc     ntmp1
-        sta     A1T3L
-        lda     #.loword(persp_D0)
-        clc
-        adc     ntmp1
-        sta     A1T4L
+        txa
+        lsr     a
+        tax
         sep     #$20
         .a8
-        lda     #^persp_A0
+        lda     f:perspABb,x
         sta     A1B1
-        lda     #^persp_B0
+        lda     f:perspCDb,x
         sta     A1B2
-        lda     #^persp_C0
-        sta     A1B3
-        lda     #^persp_D0
-        sta     A1B4
+        plx
         rts
-@hi:    rep     #$20
-        .a16
-        lda     #.loword(persp_A1)
-        clc
-        adc     ntmp1
-        sta     A1T1L
-        lda     #.loword(persp_B1)
-        clc
-        adc     ntmp1
-        sta     A1T2L
-        lda     #.loword(persp_C1)
-        clc
-        adc     ntmp1
-        sta     A1T3L
-        lda     #.loword(persp_D1)
-        clc
-        adc     ntmp1
-        sta     A1T4L
-        sep     #$20
-        .a8
-        lda     #^persp_A1
-        sta     A1B1
-        lda     #^persp_B1
-        sta     A1B2
-        lda     #^persp_C1
-        sta     A1B3
-        lda     #^persp_D1
-        sta     A1B4
-        rts
+perspOff:
+.repeat 64, I
+        .word   I * PERSP_TAB_SIZE
+.endrep
+perspAB:  .word .loword(persp_AB0), .loword(persp_AB1), .loword(persp_AB2), .loword(persp_AB3)
+perspCD:  .word .loword(persp_CD0), .loword(persp_CD1), .loword(persp_CD2), .loword(persp_CD3)
+perspABb: .byte ^persp_AB0, ^persp_AB1, ^persp_AB2, ^persp_AB3
+perspCDb: .byte ^persp_CD0, ^persp_CD1, ^persp_CD2, ^persp_CD3
 
 ; -----------------------------------------------------------------------------
 initHardware:
@@ -490,19 +453,13 @@ sparkPal: .word $0000, $7FFF, $3BFF, $11FF
 ; -----------------------------------------------------------------------------
 ; HDMA: ch1-4 Mode 7 matrix (perspective), ch5 BGMODE, ch6 TM/TS, ch7 CGADSUB/COLDATA (sky)
 setupHdma:
-        lda     #$02                ; mode 2: write twice
+        lda     #$03                ; mode 3: M7A, M7A, M7B, M7B (ch1) / M7C, M7C, M7D, M7D (ch2)
         sta     DMAP1
         sta     DMAP2
-        sta     DMAP3
-        sta     DMAP4
         lda     #<M7A
         sta     BBAD1
-        lda     #<M7B
-        sta     BBAD2
         lda     #<M7C
-        sta     BBAD3
-        lda     #<M7D
-        sta     BBAD4
+        sta     BBAD2
         stz     DMAP5               ; mode 0
         lda     #<BGMODE
         sta     BBAD5
@@ -528,10 +485,10 @@ setupHdma:
         sta     A1B6
         lda     #<CGADSUB
         sta     BBAD7
-        jsr     arenaHdma               ; ch7 sky of this arena, ch0 BG2 parallax
+        jsr     arenaHdma               ; ch7 sky of this arena, ch3 BG2 parallax
         jsr     setPerspective
-        lda     #%11111111
-        sta     HDMAEN
+        lda     #%11101110              ; ch0 stays free for the NMI's DMA (HDMA on a channel
+        sta     HDMAEN                  ; mid-DMA would cut the fighter-tile upload short)
         rts
 
 hdmaMode:   .byte FLOOR0, $09, 1, $07, 0

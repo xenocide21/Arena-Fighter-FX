@@ -123,25 +123,26 @@ def fx88(v):
 
 lines = list(range(FLOOR0, 224, 2))
 consts["PERSP_ENTRIES"] = len(lines)
-tabA, tabB, tabC, tabD = bytearray(), bytearray(), bytearray(), bytearray()
+# Two HDMA channels, mode 3 (p, p, p+1, p+1): one writes M7A+M7B, the other M7C+M7D,
+# so channels 3 and 4 stay free (ch3: panorama parallax).  64 angles per bank.
+tabAB, tabCD = bytearray(), bytearray()
 for a in range(NANG):
     ang = a * 2 * math.pi / NANG
     ca, sa = math.cos(ang), math.sin(ang)
-    for tab, fn in ((tabA, lambda s, t: s * ca), (tabB, lambda s, t: t * sa),
-                    (tabC, lambda s, t: s * sa), (tabD, lambda s, t: -t * ca)):
-        tab += bytes([FLOOR0 & 0x7F, 0, 0])                  # lines above the floor: don't care
+    for tab, f1, f2 in ((tabAB, lambda s, t: s * ca, lambda s, t: t * sa),
+                        (tabCD, lambda s, t: s * sa, lambda s, t: -t * ca)):
+        tab += bytes([FLOOR0 & 0x7F, 0, 0, 0, 0])            # lines above the floor: don't care
         for y in lines:
             k = y - HORIZON + 0.5
             s, t = CAMH / k, CAMH * FOCAL / (k * k)
-            v = fx88(fn(s, t))
-            tab += bytes([2, v & 0xFF, v >> 8])
+            v1, v2 = fx88(f1(s, t)), fx88(f2(s, t))
+            tab += bytes([2, v1 & 0xFF, v1 >> 8, v2 & 0xFF, v2 >> 8])
         tab += bytes([0])
-consts["PERSP_TAB_SIZE"] = len(tabA) // NANG
-# each register's 256 tables live in their own bank region (size per angle * 256)
-HALF = 128 * (len(tabA) // NANG)
-for i, (nm, tab) in enumerate((("A", tabA), ("B", tabB), ("C", tabC), ("D", tabD))):
-    blob("persp_%s0" % nm, tab[:HALF], 4 + i * 2)          # angles 0..127
-    blob("persp_%s1" % nm, tab[HALF:], 5 + i * 2)          # angles 128..255
+PSZ = len(tabAB) // NANG
+consts["PERSP_TAB_SIZE"] = PSZ
+for q in range(4):
+    blob("persp_AB%d" % q, tabAB[q * 64 * PSZ:(q + 1) * 64 * PSZ], 4 + q)
+    blob("persp_CD%d" % q, tabCD[q * 64 * PSZ:(q + 1) * 64 * PSZ], 8 + q)
 
 # ------------------------------------------------------------------ sky gradient + panorama (BG2) + HUD font (BG3)
 # COLDATA HDMA (one channel, 1 byte per line, 3 writes via separate R/G/B? -> use the

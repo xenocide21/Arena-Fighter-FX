@@ -267,8 +267,8 @@ fighters, so arenas cost no Super FX time:
   their closest match.
 - **Panorama:** BG2, 512 px for 360 degrees, 3 x 15 colours, up to 280 tiles (packed into the
   BG2 map's never-shown rows and the free VRAM after the BG3 map). It's drawn in horizontal
-  bands that each scroll at their own rate (HDMA channel 0, set up again after the NMI's
-  DMAs). The camera orbits the fighters, so distant scenery moves at the full camera rate and
+  bands that each scroll at their own rate (HDMA channel 3; the Mode 7 matrix now takes two
+  channels, writing two registers each). The camera orbits the fighters, so distant scenery moves at the full camera rate and
   things near the ring move at half speed. A band edge always falls on a row that is all sky
   or solid, so nothing shears.
 - **Sky:** a per-arena colour-math gradient (HDMA, two colour channels per line), which is also

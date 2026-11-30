@@ -1,5 +1,5 @@
 ; =============================================================================
-;  Arenas: loader (LZ-compressed chunks into VRAM / CGRAM), sky + parallax HDMA,
+;  Arenas: loader (LZ-compressed chunks into VRAM / CGRAM), sky (HDMA ch7) + parallax (ch3),
 ;  palette animation (NMI) and sprite weather.  Data: build/arenas.s (tools/arenas.py)
 ;
 ;  arenaTab: 16 bytes per arena
@@ -393,29 +393,21 @@ arenaHdma:
         sta     A1B7
         lda     #$03                    ; mode 3: CGADSUB twice, COLDATA twice
         sta     DMAP7
-        lda     #$02                    ; ch0: BG2HOFS, write twice
-        sta     DMAP0
+        lda     #$02                    ; ch3: BG2HOFS, write twice
+        sta     DMAP3
         lda     #<BG2HOFS
-        sta     BBAD0
+        sta     BBAD3
         ldx     #.loword(parTab)
-        stx     A1T0L
+        stx     A1T3L
         lda     #$80
-        sta     A1B0
+        sta     A1B3
         jsr     arenaPar
         rts
 
-; ---------------------------------------------------------------- NMI (fight display): parallax table,
-; palette animation, and ch0 back to HDMA after the frame's DMAs (a8 / i16)
+; ---------------------------------------------------------------- NMI (fight display): parallax table
+; (read by HDMA ch3 from the next frame on) and palette animation (a8 / i16)
 arenaNmi:
         .a8
-        lda     #$02
-        sta     DMAP0
-        lda     #<BG2HOFS
-        sta     BBAD0
-        ldx     #.loword(parTab)
-        stx     A1T0L
-        lda     #$80
-        sta     A1B0
         rep     #$20
         .a16
         inc     arFrame
