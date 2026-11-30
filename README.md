@@ -12,7 +12,7 @@
 - **Made with AI, openly:** game concept and direction by Xenocide21; code, art, sound and manual written with
   [Claude](https://claude.ai) (an AI model made by Anthropic).
 - The ROM (`arena_fighter_fx.sfc`) and the printable package (manual PDF, front cover, back insert, disc label)
-  are on the **Releases** page. Build it yourself with `./build.sh` (needs cc65 and Python 3 + Pillow).
+  are on the **Releases** page. Build it yourself with `./build.sh` (needs cc65 and Python 3 with Pillow and numpy).
 - Game manual and print art: [`manual/`](manual/) (`python3 manual/make_art.py && python3 manual/make_manual.py`;
   needs reportlab). Screenshots in `preview/` and the manual's arena shots: `python3 test/make_previews.py`
   (after `./build.sh`; needs the snes9x libretro core). Known issues and plans: [TODO.md](TODO.md).
