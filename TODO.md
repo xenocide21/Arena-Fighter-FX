@@ -14,3 +14,6 @@
   RAM) and in vertex counts. Measure with `FXDBG=<frame> test/snesrun.py ...` on the patched core.
 - **Anatomy rework:** all six fighters use the two-layer builder (`tools/anatomy.py`). The legacy limb/torso
   code in `model.build` now only supplies heads and hair chains; it can be trimmed once nothing else needs it.
+- **Arenas:** a ring-out sound per arena (all use the water splash), arena-specific ring-out
+  depths (lava, pits), and a panorama layer with true foreground objects (would need a second BG
+  above the horizon or sprites).

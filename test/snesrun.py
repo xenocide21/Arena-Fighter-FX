@@ -2,8 +2,7 @@
 """Headless snes9x (libretro) runner: input scripts, screenshots, RAM pokes and
 frame-rate stats.  Env: SNES9X_CORE (path to snes9x_libretro.so), WATCH="sym ..."
 (print those variables at the end), SNES9X_LEGACY_GSU=1 (old, optimistic Super FX
-timing; needs the patched core), FXDBG=<frame> (Super FX busy time from that frame).
-Hold buttons for 8+ frames: the game reads the pad once per main-loop pass.
+timing; needs the patched core), FXDBG=<frame> (Super FX busy time from that frame),
 usage: snesrun.py rom.sfc script.txt outprefix frames
 script lines:  "<f0> <f1> <buttons>"  hold buttons (P1) for frames f0..f1
                "<f0> <f1> 2:<buttons>" same for P2
@@ -14,7 +13,7 @@ import ctypes as C, sys, os
 from PIL import Image
 
 # snes9x libretro core (build: git clone snes9xgit/snes9x; cd snes9x/libretro; make)
-CORE = os.environ.get("SNES9X_CORE", os.path.join(os.path.dirname(__file__), "..", "..", "ext", "snes9x", "libretro", "snes9x_libretro.so"))
+CORE = os.environ.get("SNES9X_CORE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "ext", "snes9x", "libretro", "snes9x_libretro.so"))
 lib = C.CDLL(os.path.abspath(CORE))
 
 BTN = dict(b=0, y=1, e=2, S=3, U=4, D=5, L=6, R=7, a=8, x=9, l=10, r=11)   # matches the repo test scripts
@@ -77,9 +76,18 @@ def save(f):
     data, w, h, pitch = frame[0]
     img = Image.frombuffer("RGB", (w, h), data, "raw", "BGR;16", pitch, 1)   # RGB565
     img.save("%s_%d.png" % (prefix, f))
+import re as _re
+_syms = {}
+_dbg = os.path.join(os.path.dirname(os.path.abspath(rom)), "build", "game.dbg")
+if os.path.exists(_dbg):
+    for l in open(_dbg):
+        m = _re.search(r'^sym.*name="([^"]+)".*val=0x([0-9A-Fa-f]+)', l)
+        if m: _syms[m.group(1)] = int(m.group(2), 16) & 0x1FFFF
+_last = [0]
+track = {k: _syms[k] for k in os.environ.get("TRACK", "").split() if k in _syms}; tmax = {}
 FXDBG = os.environ.get("FXDBG")           # "frame": dump the Super FX PC histogram from that frame on
 for f in range(nframes):
-    if FXDBG and f == int(FXDBG) and hasattr(lib, "fxdbg_clear"): lib.fxdbg_clear()
+    if FXDBG and f == int(FXDBG): lib.fxdbg_clear()
     held[:] = [0, 0]
     for f0, f1, port, m in holds:
         if f0 <= f <= f1: held[port] |= m
@@ -87,6 +95,14 @@ for f in range(nframes):
         if pf == f: ram[a & 0x1FFFF] = v & 0xFF
     lib.retro_run()
     if f in shots: save(f)
+    if os.environ.get("HITLOG") and "fCombo" in _syms:
+        c = ram[_syms["fCombo"]]; mv = ram[_syms["fMove"]]
+        if c != _last[0]:
+            print("f%d combo %d move %d" % (f, c, mv)); _last[0] = c
+    for k in track:            # TRACK="sym ...": highest value of each fighter's word
+        for o in (0, 2):
+            v = ram[track[k] + o] | ram[track[k] + o + 1] << 8
+            if v < 1000: tmax[(k, o // 2)] = max(tmax.get((k, o // 2), 0), v)
 print("ran", nframes, "frames; button reads", nhits[0])
 
 # frame-rate stats from the build's debug symbols (dbgUp = tile uploads, dbgBusy = NMIs with the GSU still drawing)
@@ -100,7 +116,12 @@ if os.path.exists(dbg):
     names = ["dbgUp", "dbgBusy", "loopCount"] + os.environ.get("WATCH", "").split()
     vals = {k: ram[syms[k]] | ram[syms[k] + 1] << 8 for k in names if k in syms}
     print("stats", vals)
-if FXDBG and hasattr(lib, "fxdbg_count"):    # only in a core patched with test/snes9x_fxdbg.patch
+if FXDBG:
     lib.fxdbg_count.restype = C.c_ulonglong
     print("gsu busy scanline-slices since frame %s: %d" % (FXDBG, lib.fxdbg_count()))
     if os.environ.get("FXDUMP"): sys.stdout.flush(); lib.fxdbg_dump(); lib.fxdbg_regs()
+if track: print("max", {"%s[P%d]" % (k, o + 1): v for (k, o), v in sorted(tmax.items())})
+if os.environ.get("DUMP"):          # DUMP="addr:words ..." (hex WRAM address)
+    for spec in os.environ["DUMP"].split():
+        a, n = spec.split(":"); a = int(a, 16)
+        print(hex(a), [ram[a + 2 * i] | ram[a + 2 * i + 1] << 8 for i in range(int(n))])

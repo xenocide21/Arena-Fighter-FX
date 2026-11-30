@@ -100,7 +100,8 @@ for i, t in enumerate(tmap):
 for ti, t in enumerate(tiles):
     for p in range(64):
         m7[(ti * 64 + p) * 2 + 1] = (t[p] + 64) if True else 0
-blob("m7_vram0", m7, 2)
+import numpy as _np
+_np.save(os.path.join(OUT, "classic_floor.npy"), _np.array(floor, _np.uint8))   # arena 0 for tools/arenas.py
 floorpal = [c5(*c) for c in floor_pal]
 consts["FLOOR_TILES"] = len(tiles)
 prev = Image.new("RGB", (MAPW // 2, MAPW // 2))
@@ -122,25 +123,26 @@ def fx88(v):
 
 lines = list(range(FLOOR0, 224, 2))
 consts["PERSP_ENTRIES"] = len(lines)
-tabA, tabB, tabC, tabD = bytearray(), bytearray(), bytearray(), bytearray()
+# Two HDMA channels, mode 3 (p, p, p+1, p+1): one writes M7A+M7B, the other M7C+M7D,
+# so channels 3 and 4 stay free (ch3: panorama parallax).  64 angles per bank.
+tabAB, tabCD = bytearray(), bytearray()
 for a in range(NANG):
     ang = a * 2 * math.pi / NANG
     ca, sa = math.cos(ang), math.sin(ang)
-    for tab, fn in ((tabA, lambda s, t: s * ca), (tabB, lambda s, t: t * sa),
-                    (tabC, lambda s, t: s * sa), (tabD, lambda s, t: -t * ca)):
-        tab += bytes([FLOOR0 & 0x7F, 0, 0])                  # lines above the floor: don't care
+    for tab, f1, f2 in ((tabAB, lambda s, t: s * ca, lambda s, t: t * sa),
+                        (tabCD, lambda s, t: s * sa, lambda s, t: -t * ca)):
+        tab += bytes([FLOOR0 & 0x7F, 0, 0, 0, 0])            # lines above the floor: don't care
         for y in lines:
             k = y - HORIZON + 0.5
             s, t = CAMH / k, CAMH * FOCAL / (k * k)
-            v = fx88(fn(s, t))
-            tab += bytes([2, v & 0xFF, v >> 8])
+            v1, v2 = fx88(f1(s, t)), fx88(f2(s, t))
+            tab += bytes([2, v1 & 0xFF, v1 >> 8, v2 & 0xFF, v2 >> 8])
         tab += bytes([0])
-consts["PERSP_TAB_SIZE"] = len(tabA) // NANG
-# each register's 256 tables live in their own bank region (size per angle * 256)
-HALF = 128 * (len(tabA) // NANG)
-for i, (nm, tab) in enumerate((("A", tabA), ("B", tabB), ("C", tabC), ("D", tabD))):
-    blob("persp_%s0" % nm, tab[:HALF], 4 + i * 2)          # angles 0..127
-    blob("persp_%s1" % nm, tab[HALF:], 5 + i * 2)          # angles 128..255
+PSZ = len(tabAB) // NANG
+consts["PERSP_TAB_SIZE"] = PSZ
+for q in range(4):
+    blob("persp_AB%d" % q, tabAB[q * 64 * PSZ:(q + 1) * 64 * PSZ], 4 + q)
+    blob("persp_CD%d" % q, tabCD[q * 64 * PSZ:(q + 1) * 64 * PSZ], 8 + q)
 
 # ------------------------------------------------------------------ sky gradient + panorama (BG2) + HUD font (BG3)
 # COLDATA HDMA (one channel, 1 byte per line, 3 writes via separate R/G/B? -> use the
@@ -161,7 +163,7 @@ for y in range(HORIZON + FOG):
 sky_r += bytes([1, 0x50, 0xE0])
 sky_r += bytes([0])
 sky_g = sky_b = b"\0"
-blob("sky_r", sky_r)
+# (the sky is per arena now: tools/arenas.py)
 
 # panorama: 512 x 40 px silhouette band (mountains + temple columns), 4bpp, palette 1
 PW, PH = 512, 48
@@ -206,9 +208,8 @@ def tiles4(img, w, h):
             mp.append(idx[k])
     return out, mp
 
+_np.save(os.path.join(OUT, "classic_pan.npy"), _np.array(pan, _np.uint8))       # arena 0 for tools/arenas.py
 pt, pm = tiles4(pan, PW, PH)
-consts["PAN_TILES"] = len(pt)
-blob("pan_tiles", b"".join(pt), 13)
 # BG2 map 64x32: panorama rows placed at tile rows 3..8 (so it sits just above the horizon)
 bg2 = bytearray(64 * 32 * 2)
 ROW0 = HORIZON // 8 - PH // 8          # bottom of the band touches the horizon
@@ -218,7 +219,7 @@ for ty in range(PH // 8):
         e = t | (1 << 10)                    # palette 1
         pos = ((ty + ROW0) * 32 + (tx % 32)) + (0 if tx < 32 else 32 * 32)
         bg2[pos * 2] = e & 0xFF; bg2[pos * 2 + 1] = e >> 8
-blob("pan_map", bg2, 13)
+# (the panorama is per arena now: tools/arenas.py)
 
 # 2bpp font (5x7 in 8x8), ASCII 32..95, palette 0 entries 1..3 (fill, shadow, highlight)
 FONT = {}

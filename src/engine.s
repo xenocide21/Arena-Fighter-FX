@@ -92,6 +92,9 @@ gameInit:
 
 newMatch:
         .a8
+        lda     #180
+        sta     arShowT
+        stz     arShowT+1
         lda     #1
         sta     palDirty
         sta     shapeDirty
@@ -2655,6 +2658,9 @@ phMatch:
         jmp     champion                ; won the tournament!
 :       jsr     oppChar
         sta     fChar+2
+        jsr     rndArena                ; the next bout: a new arena
+        sta     arena
+        jsr     reloadFightDisplay
         MA8
         jsr     newMatch
         MA16
@@ -2778,16 +2784,10 @@ toTitle:
         lda     #SC_TITLE
         sta     scene
         stz     paused
-        lda     dispMode
-        bne     :+
-        jsr     dispOff                 ; (already in the fight display: re-pick the HDMA tables)
-        MA8
-        jsr     setupHdma
-        MA16
-        jsr     dispOn
-        bra     :++
-:       jsr     enterFightDisplay
-:       lda     #1
+        jsr     rndArena                ; every demo in a different arena
+        sta     arena
+        jsr     reloadFightDisplay
+        lda     #1
         sta     bandDirty
         lda     #1
         sta     demo
@@ -2821,6 +2821,14 @@ toSelect:
         bne     :+
         jsr     oppChar
         sta     fChar+2
+:       lda     arPick                  ; versus / practice: the arena picked last time
+        ldx     gmode
+        bne     :+
+        jsr     rndArena                ; tournament: every bout somewhere new
+:       cmp     arena
+        beq     :+
+        sta     arena
+        jsr     reloadFightDisplay
 :       lda     #1
         sta     hudChg
         MA8
@@ -2829,6 +2837,24 @@ toSelect:
         jsr     newRound
         MA16
         rts
+
+; random arena other than the current one -> A
+rndArena:
+        .a16
+        jsr     rngStep
+        lda     rng
+        and     #$003F
+:       cmp     #NARENAS
+        bcc     :+
+        sbc     #NARENAS
+        bra     :-
+:       cmp     arena
+        bne     :+
+        inc     a
+        cmp     #NARENAS
+        bcc     :+
+        lda     #0
+:       rts
 
 ; character select: left/right cycles the fighter (shown live in the arena), a button locks in
 selectTick:
@@ -2851,7 +2877,33 @@ selectTick:
         lda     #SFX_CONFIRM
         jsr     playSfx
         jmp     toMenu
-@nob:   ldx     #0
+@nob:   lda     gmode                   ; versus / practice: up / down (or L / R) choose the arena
+        beq     @noar
+        lda     padP
+        ora     padP+2
+        and     #(PAD_L | PAD_R | PAD_UP | PAD_DOWN)
+        beq     @noar
+        and     #(PAD_R | PAD_DOWN)
+        beq     :+
+        lda     arPick
+        inc     a
+        cmp     #NARENAS
+        bcc     @ars
+        lda     #0
+        bra     @ars
+:       lda     arPick
+        dec     a
+        bpl     @ars
+        lda     #NARENAS - 1
+@ars:   sta     arPick
+        sta     arena
+        lda     #SFX_SELECT
+        jsr     playSfx
+        jsr     reloadFightDisplay
+        lda     #1
+        sta     hudChg
+        rts
+@noar:  ldx     #0
         lda     padP
         jsr     selPad
         lda     gmode
@@ -3242,7 +3294,7 @@ hudCompose:
 :       sta     hudBuf,x
         inx
         inx
-        cpx     #256
+        cpx     #320
         bne     :-
         lda     scene
         bne     :+
@@ -3282,7 +3334,16 @@ hudCompose:
         ldx     #2
         ldy     #(192 + 22 * 2)
         jsr     hudStyle
-        jmp     @out
+        jsr     hudArena                ; row 4: the arena (up / down picks it in versus and practice)
+        lda     gmode
+        beq     :+
+        ldy     #.loword(txtArL)
+        ldx     #(256 + 1 * 2)
+        jsr     hudText
+        ldy     #.loword(txtArR)
+        ldx     #(256 + 29 * 2)
+        jsr     hudText
+:       jmp     @out
 @fight: lda     paused
         beq     @names
         ; pause menu over the HUD rows
@@ -3327,7 +3388,10 @@ hudCompose:
 :       cpx     #6
         bne     @pi
 @pd:    jmp     @out
-@names: ; names
+@names: lda     arShowT                 ; arena name at the start of a match
+        beq     :+
+        jsr     hudArena
+:       ; names
         lda     fChar
         ldx     #1*2
         jsr     hudName
@@ -3461,6 +3525,18 @@ hudText:
         iny
         bra     :-
 :       rts
+
+; the current arena's name, centred on HUD row 4
+hudArena:
+        .a16
+        jsr     arenaRec
+        ldy     #12
+        lda     [arTmp],y
+        tay
+        lda     #4
+        jmp     hudCenter
+txtArL: .byte "UP", 0
+txtArR: .byte "DN", 0
 
 ; X = slot, Y = hud offset: style name, or READY! once locked in
 hudStyle:

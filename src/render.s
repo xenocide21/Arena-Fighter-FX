@@ -1018,6 +1018,7 @@ buildOAM:
         jsr     shadowOne
         ldx     #40
         jsr     shadowOne
+        jsr     partOAM                 ; weather, behind the fighters
         ; hide the rest
         lda     oamN
         asl     a
@@ -1333,6 +1334,7 @@ gsuInit:
         bne     :-
         ; clear both tile sets' fighter rows in VRAM? (they start blank from the OBJ upload)
         stz     upState
+        stz     up2Pend
         stz     backSetBit
         stz     backSetBit+1
         rts

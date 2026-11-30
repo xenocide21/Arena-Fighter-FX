@@ -4,13 +4,18 @@
 
 ![screens](preview/screens.png)
 
+![arenas](preview/arenas_rom.png)
+
+*21 arenas, each in a 2 player fight.*
+
 - Free and open source under the **MIT License** (see [LICENSE](LICENSE)).
 - **Made with AI, openly:** game concept and direction by Xenocide21; code, art, sound and manual written with
   [Claude](https://claude.ai) (an AI model made by Anthropic).
 - The ROM (`arena_fighter_fx.sfc`) and the printable package (manual PDF, front cover, back insert, disc label)
   are on the **Releases** page. Build it yourself with `./build.sh` (needs cc65 and Python 3 + Pillow).
 - Game manual and print art: [`manual/`](manual/) (`python3 manual/make_art.py && python3 manual/make_manual.py`;
-  needs reportlab). Known issues and plans: [TODO.md](TODO.md).
+  needs reportlab). Screenshots in `preview/` and the manual's arena shots: `python3 test/make_previews.py`
+  (after `./build.sh`; needs the snes9x libretro core). Known issues and plans: [TODO.md](TODO.md).
 - Not affiliated with or endorsed by Nintendo.
 
 ---
@@ -18,12 +23,12 @@
 # ARENA FIGHTER FX (SNES homebrew, Super FX)
 
 A 3D arena fighter for the Super Nintendo in the spirit of Soul Calibur and Tekken.
-It uses a Mode 7 perspective arena, a rotating camera and ball-jointed fighters drawn by the
+It uses 21 arenas on a Mode 7 perspective floor, a rotating camera and polygon fighters drawn by the
 **Super FX (GSU-2)** chip.
 
 ## Playing
 
-`arena.sfc` is a 1 MB Super FX (GSU-2) cartridge: LoROM/FastROM, 64 KB Game Pak RAM. Use an emulator with Super FX support (snes9x, bsnes/higan/ares, Mesen-S, RetroArch cores based on those). It boots into an attract-mode demo.
+`arena.sfc` is a 2 MB Super FX (GSU-2) cartridge: LoROM/FastROM, 64 KB Game Pak RAM. Use an emulator with Super FX support (snes9x, bsnes/higan/ares, Mesen-S, RetroArch cores based on those). It boots into an attract-mode demo.
 
 - **P1 Start**: Arcade. Pick a fighter, then beat the other five in order to become CHAMPION.
 - **P2 Start**: Versus (2 players). Also works mid-arcade, as "a new challenger".
@@ -31,6 +36,7 @@ It uses a Mode 7 perspective arena, a rotating camera and ball-jointed fighters 
 ### Character select
 
 - **Left/Right**: change fighter. The fighters are shown live in the arena.
+- **Up/Down** (or L/R, 2 Player and Practice): change arena. Tournament bouts and the attract demo pick a random arena.
 - **Any button**: lock in.
 - **Same fighter for both players**: player 2 gets an alternate costume.
 
@@ -197,7 +203,7 @@ the exact Super FX maths.
    - in the common 2×3 box, plots each scanline inline, including the ink border, straight into sprite-format tiles (GSU "OBJ mode")
 
    Each character's shapes (~2 KB) are uploaded into Game Pak RAM when the matchup changes.
-3. **The NMI** uploads the finished 6 KB of tiles in one vblank, double-buffered between the two sprite name tables, together with OAM and the camera.
+3. **The NMI** uploads the finished 6 KB of tiles over two vblanks into the hidden one of the two sprite name tables. The first half goes straight from Game Pak RAM; the second half and OAM are copied to work RAM right after it, so the Super FX starts the next frame at once. The next vblank sends the rest with OAM and the camera and swaps tables. Every VRAM, OAM and CGRAM write stays inside vblank (about 32 of 37 lines at most).
 
 The 65816 builds frame N+1 while the GSU draws frame N.
 
@@ -208,7 +214,7 @@ The Super FX effects:
 - **KO slow motion:** about a second of half-speed after the knockout blow.
 
 Performance: 30 fps in snes9x's legacy Super FX timing, with ~60 polygons per fighter. Current snes9x
-(cycle-accurate Super FX, closer to real hardware) measures about 12 fps in fights; see TODO.md. The tile upload is a little more than one vblank holds, so the screen is blanked for a few lines at the very top (inside TV overscan).
+(cycle-accurate Super FX, closer to real hardware) measures about 12 fps in fights; see TODO.md.
 
 ## Building
 
@@ -221,8 +227,8 @@ Requirements: cc65 (`ca65`/`ld65`) and python3 with Pillow.
 ### Tools
 
 - `tools/gen_assets.py`: builds the following:
-  - Mode 7 arena floor and perspective HDMA tables (256 yaw angles)
-  - Sky and panorama
+  - Perspective HDMA tables for the Mode 7 floor (256 yaw angles)
+  - The original arena's floor and panorama (arena 0)
   - Font and HUD tiles
   - Ball sprites and maths tables
 - `tools/model.py`: the sculpted polygon models (parts, shapes, shading, costumes) and the preview renderer.
@@ -230,6 +236,7 @@ Requirements: cc65 (`ca65`/`ld65`) and python3 with Pillow.
 - `test/snesrun.py`: headless snes9x (libretro) runner for input scripts, screenshots and frame stats
   (`test/valka_fight.txt`, `test/valka_select.txt`); `test/snes9x_fxdbg.patch` adds Super FX busy-time
   counters and a legacy-timing switch to the core.
+- `tools/arenas.py` + `tools/arena_lib.py` + `tools/arena_designs.py`: the 21 arenas (see below).
 - `tools/fighters.py`: all fighter data in plain Python:
   - Proportions, colours, stances, limb segments (polygons) and the rounded parts (head, joints, hair, accessories)
   - Keyframed animations, baked by forward kinematics into joint positions (int8)
@@ -248,6 +255,36 @@ Requirements: cc65 (`ca65`/`ld65`) and python3 with Pillow.
 | `engine.s` | Fighting engine: state machine, hit detection, guard, juggles, throws, ring-out, rounds, HUD, CPU AI, title/select/arcade/versus |
 | `game.s` | Pads, palettes, animation frame pointers, camera follow |
 | `sound.s` | SPC upload and sound/music calls |
+
+## Arenas
+
+21 arenas: the original TEMPLE RING plus THE FOUNDRY, UNDERGROUND STATION, ROOFTOP SHOWDOWN,
+PARKING STRUCTURE, THE COLOSSEUM, SACRED COURTYARD, CASTLE RUINS, TEMPLE OF THE SUN, ORBITAL
+HANGAR, NEON DISTRICT, ALIEN WASTELAND, CONTAINMENT FACILITY, SKY TEMPLE, THE INFERNO, SUNKEN
+CITY, HAUNTED CARNIVAL, UNDERGROUND FIGHT CLUB, TROPICAL BEACH, MOUNTAIN DOJO and LAST STOP
+(`preview/arenas_rom.png`, in-game; `preview/arenas/*.png`, generator previews).
+
+They use the display layers the engine already had; the Super FX stays reserved for the
+fighters, so arenas cost no Super FX time:
+- **Floor:** Mode 7, 1024x1024 texels, up to 256 unique tiles and 64 colours each. The fighting
+  ring is always the engine's ring-out octagon; only its surface and the surroundings change.
+  A floor that needs more tiles is folded down to 256 by merging the least used ones into
+  their closest match.
+- **Panorama:** BG2, 512 px for 360 degrees, 3 x 15 colours, up to 280 tiles (packed into the
+  BG2 map's never-shown rows and the free VRAM after the BG3 map). It's drawn in horizontal
+  bands that each scroll at their own rate (HDMA channel 3; the Mode 7 matrix now takes two
+  channels, writing two registers each). The camera orbits the fighters, so distant scenery moves at the full camera rate and
+  things near the ring move at half speed. A band edge always falls on a row that is all sky
+  or solid, so nothing shears.
+- **Sky:** a per-arena colour-math gradient (HDMA, two colour channels per line), which is also
+  the haze at the horizon.
+- **Animation:** up to 6 CGRAM colours cycled by the NMI per arena (lava flows, glowing seams,
+  neon, flickering tubes, lightning, surf, caustics, chasing lights).
+- **Weather:** up to 16 sprites in two groups (snow, petals, embers, ash, rain, bubbles, dust,
+  tumbleweeds), OBJ palette 3, written straight into OAM.
+- **Memory:** about 390 KB of LZ-compressed data in the ROM's second megabyte (the ROM is
+  2 MB now). Arenas are unpacked into $7F:0000 and DMA'd into VRAM when one is loaded (display
+  off). VRAM, OAM and CGRAM layouts are otherwise unchanged.
 
 ## Roadmap
 

@@ -56,6 +56,11 @@ npt:    .res 3          ; NMI-only long pointer
 ntmp0:  .res 2          ; NMI-only scratch
 ntmp1:  .res 2
 ntmp2:  .res 2
+ntmp3:  .res 2
+ntmp4:  .res 2
+ntmp5:  .res 2
+ntmp6:  .res 2
+ntmp7:  .res 2
 palDirty: .res 1
 dimLvl: .res 1          ; screen dim (0 = full brightness)
 sndSeq: .res 1          ; opponent slot (0/2)
@@ -63,7 +68,7 @@ sndSeq: .res 1          ; opponent slot (0/2)
 ; ---------------------------------------------------------------- low WRAM
 .segment "BSS"
 oamBuf: .res 544
-hudBuf: .res 256
+hudBuf: .res 320          ; 5 rows of 32 (BG3 rows 1-5)
 ; per fighter (index 0 / 2)
 fX:     .res 4          ; position, hu relative to arena centre
 fZ:     .res 4
@@ -182,6 +187,21 @@ bSX2:   .res 160
 bSY2:   .res 160
 bSz2:   .res 80
 dbgUp:  .res 2
+dbgVmax: .res 2
+dbgVh1: .res 2
+dbgVh2: .res 2
+dbgVhud: .res 2
+nmiKind: .res 2
+panShow: .res 2
+up2Pend: .res 1
+upCopy: .res 1
+upSet:  .res 1
+cM7x:   .res 2
+cM7y:   .res 2
+cM7h:   .res 2
+cM7v:   .res 2
+cPanX:  .res 2
+cYaw:   .res 2
 bShp:   .res 160
 fFlip:  .res 4
 shapeDirty: .res 1
@@ -255,4 +275,6 @@ bandDirty: .res 2
 .segment "BSS7E"
 scrBuf: .res 32 * 28 * 2
 bandBuf: .res 5 * 32 * 2
+up2Buf: .res 3072
+oamShad: .res 544
 .segment "BSS"
