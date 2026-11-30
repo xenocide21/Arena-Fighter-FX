@@ -632,7 +632,7 @@ hdmaLayersT: .byte HORIZON, $16, $00, FOG, $10, $00, BAND - FLOOR0, $11, $01, 1,
         .byte   $06                 ; 64 KB battery-backed Game Pak RAM (records at $70:F000)
         .byte   $01
         .byte   $33
-        .byte   $00
+        .byte   $02                 ; version 1.2 (mask ROM revision; see CHANGELOG.md)
         .word   $FFFF, $0000
 .segment "VECTORS"
         .word   0, 0, 0, 0, 0, .loword(nmi), 0, .loword(irq)
