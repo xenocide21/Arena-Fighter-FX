@@ -4,13 +4,18 @@
 
 ![screens](preview/screens.png)
 
+![arenas](preview/arenas_rom.png)
+
+*21 arenas, each in a 2 player fight.*
+
 - Free and open source under the **MIT License** (see [LICENSE](LICENSE)).
 - **Made with AI, openly:** game concept and direction by Xenocide21; code, art, sound and manual written with
   [Claude](https://claude.ai) (an AI model made by Anthropic).
 - The ROM (`arena_fighter_fx.sfc`) and the printable package (manual PDF, front cover, back insert, disc label)
   are on the **Releases** page. Build it yourself with `./build.sh` (needs cc65 and Python 3 + Pillow).
 - Game manual and print art: [`manual/`](manual/) (`python3 manual/make_art.py && python3 manual/make_manual.py`;
-  needs reportlab). Known issues and plans: [TODO.md](TODO.md).
+  needs reportlab). Screenshots in `preview/` and the manual's arena shots: `python3 test/make_previews.py`
+  (after `./build.sh`; needs the snes9x libretro core). Known issues and plans: [TODO.md](TODO.md).
 - Not affiliated with or endorsed by Nintendo.
 
 ---
@@ -18,12 +23,12 @@
 # ARENA FIGHTER FX (SNES homebrew, Super FX)
 
 A 3D arena fighter for the Super Nintendo in the spirit of Soul Calibur and Tekken.
-It uses a Mode 7 perspective arena, a rotating camera and ball-jointed fighters drawn by the
+It uses 21 arenas on a Mode 7 perspective floor, a rotating camera and polygon fighters drawn by the
 **Super FX (GSU-2)** chip.
 
 ## Playing
 
-`arena.sfc` is a 1 MB Super FX (GSU-2) cartridge: LoROM/FastROM, 64 KB Game Pak RAM. Use an emulator with Super FX support (snes9x, bsnes/higan/ares, Mesen-S, RetroArch cores based on those). It boots into an attract-mode demo.
+`arena.sfc` is a 2 MB Super FX (GSU-2) cartridge: LoROM/FastROM, 64 KB Game Pak RAM. Use an emulator with Super FX support (snes9x, bsnes/higan/ares, Mesen-S, RetroArch cores based on those). It boots into an attract-mode demo.
 
 - **P1 Start**: Arcade. Pick a fighter, then beat the other five in order to become CHAMPION.
 - **P2 Start**: Versus (2 players). Also works mid-arcade, as "a new challenger".
@@ -31,7 +36,7 @@ It uses a Mode 7 perspective arena, a rotating camera and ball-jointed fighters 
 ### Character select
 
 - **Left/Right**: change fighter. The fighters are shown live in the arena.
-- **Up/Down** (or L/R, 2 Player and Practice): change arena. Left/Right changes the fighter. Tournament bouts and the attract demo pick a random arena.
+- **Up/Down** (or L/R, 2 Player and Practice): change arena. Tournament bouts and the attract demo pick a random arena.
 - **Any button**: lock in.
 - **Same fighter for both players**: player 2 gets an alternate costume.
 

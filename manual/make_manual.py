@@ -103,13 +103,13 @@ def cover(c, n):
 
 @page("Contents")
 def contents(c, n):
-    items = [P("<b>ARENA FIGHTER FX</b> is a 3D arena fighter for the Super Nintendo (SNES / Super Famicom), built on the <b>Super FX</b> chip. Six fighters, a rotating Mode 7 arena, Killer Instinct style combos and cinematic finishing moves."),
+    items = [P("<b>ARENA FIGHTER FX</b> is a 3D arena fighter for the Super Nintendo (SNES / Super Famicom), built on the <b>Super FX</b> chip. Six fighters, 21 arenas with a rotating Mode 7 floor, Killer Instinct style combos and cinematic finishing moves."),
              Sp(4)]
-    toc = [("Welcome", 3), ("Getting started", 4), ("Controls", 5), ("Game modes and menus", 6), ("Fighting rules", 7), ("Combos", 8), ("Finishing moves", 9),
-           ("The fighters (move lists)", "10-15"), ("Tips", 16), ("Records, saving, troubleshooting", 17), ("Credits and technical notes", 18), ("License", 19)]
+    toc = [("Welcome", 3), ("Getting started", 4), ("Controls", 5), ("Game modes and menus", 6), ("The arenas", "7-9"), ("Fighting rules", 10), ("Combos", 11), ("Finishing moves", 12),
+           ("The fighters (move lists)", "13-18"), ("Tips", 19), ("Records, saving, troubleshooting", 20), ("Credits and technical notes", 21), ("License", 22)]
     rows = [[P(a, body), P(str(b), body)] for a, b in toc]
     t = Table(rows, colWidths=[W - 0.7 * inch, 0.6 * inch]); t.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), .3, colors.HexColor("#d8cdb4")), ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
-    items += [t, Sp(6), P("<b>Free and open source.</b> This game and this manual are released under the MIT License (see page 19). Not for sale. Share it, change it, make your own.", small),
+    items += [t, Sp(6), P("<b>Free and open source.</b> This game and this manual are released under the MIT License (see page 22). Not for sale. Share it, change it, make your own.", small),
               P("<b>Made with AI, openly.</b> Game concept and direction: Xenocide21. Code, art and manual were written with Claude, an AI model made by Anthropic.", small),
               P("This is an independent fan-made homebrew. It is not affiliated with, endorsed or sponsored by Nintendo or any other company. Super Nintendo, SNES and Super Famicom are trademarks of their respective owners.", small)]
     flow(c, items)
@@ -122,7 +122,7 @@ def welcome(c, n):
     flow(c, [P("The arena is lit. Six fighters have come to find out who is the greatest, and the only way to settle it is to climb the ladder."),
              P("Each fighter has a different <b>fighting style</b> and their own set of moves. You can win with patience, with speed, or with one huge combo."),
              P("Highlights", H2),
-             B("<b>Mode 7 arena</b> that rotates with the camera as the fighters circle each other."),
+             B("<b>21 arenas</b>, from a molten foundry and a neon city to a sunken city and an orbital hangar, each with its own floor, skyline, sky and weather. The Mode 7 floor rotates with the camera as the fighters circle each other."),
              B("<b>Polygon fighters</b> drawn live, every frame, by the Super FX (GSU-2) chip: jointed bodies with shaded limbs, hair, clothes and motion trails."),
              B("<b>Combos that grow</b> from TRIPLE all the way to <b>ULTRA</b> (21+ hits). Single hits are weak; big combos win rounds."),
              B("<b>Dizzy and FINISH THEM:</b> when a knockout would win the match, the loser is left dizzy and you can enter a secret code for a cinematic finishing move."),
@@ -133,7 +133,7 @@ def welcome(c, n):
 def start(c, n):
     flow(c, [P("What you need", H2),
              B("A SNES / Super Famicom setup that can run a <b>Super FX (GSU-2)</b> cartridge: original hardware with a flash cartridge that supports the Super FX chip, or an emulator such as snes9x, bsnes, Mesen-S or ares."),
-             B("The ROM file: 1 MB, LoROM / FastROM, with 64 KB of battery-backed Game Pak RAM for the records table."),
+             B("The ROM file: 2 MB, LoROM / FastROM, with 64 KB of battery-backed Game Pak RAM for the records table."),
              B("One controller, or two for the 2 Player mode."),
              P("Starting the game", H2),
              B("Load the ROM and power on. The <b>splash screen</b> shows all six fighters; each lights up and their name appears, then the logo fades in."),
@@ -163,11 +163,57 @@ def controls(c, n):
 def modes(c, n):
     flow(c, [P("<b>TOURNAMENT</b> - pick a fighter and beat the other five in a row to become champion. The CPU starts slow and patient and gets faster, more aggressive and better at combos (and breakers) with each opponent. Your total fighting time and the number of combos (3+ hits) you land are recorded.", body),
              P("<b>PRACTICE</b> - pick your fighter, then a sparring dummy. The dummy never fights back, heals between combos, and cannot be knocked out of the ring (the edge acts as a wall). No clock. Press <b>SELECT</b> to leave the dummy dizzy so you can practice your finishing move.", body),
-             P("<b>2 PLAYER</b> - both players choose a fighter. Choosing the same fighter gives player 2 an alternate costume. The move list is locked out in the pause menu: fight from memory.", body),
+             P("<b>2 PLAYER</b> - both players choose a fighter and the arena. Choosing the same fighter gives player 2 an alternate costume. The move list is locked out in the pause menu: fight from memory.", body),
+             P("<b>Fighter select:</b> <b>Left / Right</b> changes your fighter, <b>A</b> locks it in. In Practice and 2 Player, <b>Up / Down</b> (or <b>L / R</b>) changes the arena; the floor and skyline behind the fighters change as you scroll. Tournament bouts are each fought in a random arena.", body),
              P("<b>OPTIONS</b> - music and sound effects volume, 0 to 10. (Options are not saved.)", body),
              P("<b>RECORDS</b> - the five fastest tournament clears with time, combos and fighter.", body),
              P("Pause menu", H2),
              P("Press <b>START</b> during a fight: <b>RESUME</b>, <b>MOVE LIST</b> (that fighter's moves, strings and finisher code; not in 2 player) or <b>FORFEIT</b> (<b>EXIT PRACTICE</b> in practice), which returns you to the main menu.", body)])
+
+ARENAS = [  # in-game order (build/arenas.json); thumbnails from test/make_previews.py
+ ("TEMPLE RING", "Stone ring on the water at dusk."),
+ ("THE FOUNDRY", "Steel plates over glowing molten seams."),
+ ("UNDERGROUND STATION", "A subway platform under the city."),
+ ("ROOFTOP SHOWDOWN", "A helipad above the night skyline."),
+ ("PARKING STRUCTURE", "A concrete deck between the pillars."),
+ ("THE COLOSSEUM", "Sand, stone and a roaring crowd."),
+ ("SACRED COURTYARD", "A shrine yard in cherry blossom season."),
+ ("CASTLE RUINS", "Wet cobbles in the rain at night."),
+ ("TEMPLE OF THE SUN", "A golden sun mosaic in the desert."),
+ ("ORBITAL HANGAR", "A hangar deck high above the Earth."),
+ ("NEON DISTRICT", "Rain-slick streets under neon signs."),
+ ("ALIEN WASTELAND", "Glowing veins under a giant moon."),
+ ("CONTAINMENT FACILITY", "A sealed lab with its alarms flashing."),
+ ("SKY TEMPLE", "Above the clouds, among floating isles."),
+ ("THE INFERNO", "Cooled rock over a sea of lava."),
+ ("SUNKEN CITY", "Drowned ruins, light rays and bubbles."),
+ ("HAUNTED CARNIVAL", "A boardwalk stage at the fairground."),
+ ("UNDERGROUND FIGHT CLUB", "Bare concrete and a painted ring."),
+ ("TROPICAL BEACH", "Sand, surf and palm trees."),
+ ("MOUNTAIN DOJO", "A wooden deck in the falling snow."),
+ ("LAST STOP", "A desert highway at sunset."),
+]
+TW = 1.12 * inch; THH = TW * 224 / 256; CAP = 0.23 * inch; COLG = (W - 3 * TW) / 2
+def arena_grid(c, first, count, top):
+    for j in range(count):
+        k = first + j; col, row = j % 3, j // 3
+        x = MG + col * (TW + COLG); y = top - row * (THH + CAP + 0.04 * inch) - THH
+        c.drawImage(os.path.join(HERE, "art", "arenas", "%02d.png" % k), x, y, TW, THH)
+        c.setStrokeColor(DARK); c.setLineWidth(.5); c.rect(x, y, TW, THH, fill=0, stroke=1)
+        c.setFillColor(PURP); c.setFont("SB", 5.9); c.drawString(x, y - 7, ARENAS[k][0])
+        c.setFillColor(INK); c.setFont("S", 5.3); c.drawString(x, y - 13.5, ARENAS[k][1])
+    return top - ((count + 2) // 3) * (THH + CAP + 0.04 * inch)
+def arena_page(first, count, last=False):
+    def fn(c, n):
+        bottom = arena_grid(c, first, count, PW - 0.62 * inch)
+        if last:
+            flow(c, [P("Choosing an arena", H2),
+                     P("In <b>Practice</b> and <b>2 Player</b>, press <b>Up / Down</b> (or <b>L / R</b>) on the fighter select screen to step through the arenas. The arena's name is shown under the fighters, and the scene behind them changes as you scroll.", body),
+                     P("In the <b>Tournament</b> each bout is fought in a random arena, and the home screen's CPU battles move around too. The arena's name appears at the start of every fight.", body),
+                     P("Every arena has the same octagonal ring and the same ring-out edge, so the fight plays the same wherever you are. Only the scenery, the weather and the light change.", body)],
+                 top=bottom - 0.05 * inch)
+    pages.append(("The arenas", fn))
+arena_page(0, 9); arena_page(9, 9); arena_page(18, 3, last=True)
 
 @page("Fighting rules")
 def rules(c, n):
@@ -249,7 +295,8 @@ def credits(c, n):
              B("Written in 65816 assembly (ca65 / ld65) for the SNES CPU, with the polygon renderer in <b>Super FX (GSU-2)</b> assembly."),
              B("The Super FX transforms and fills about 60 shaded polygons per fighter each frame into sprite tiles; the SNES CPU builds the next frame meanwhile."),
              B("Fighters, animations, moves and finishers are generated from plain Python data (tools/fighters.py). Sound is a custom SPC700 driver with synthesized samples and music."),
-             B("Mode 7 arena with per-scanline HDMA perspective, rotating camera, and a separate menu display mode."),
+             B("Mode 7 floor with per-scanline HDMA perspective, rotating camera, and a separate menu display mode."),
+             B("21 arenas, compressed into the ROM's second megabyte: a 1024 x 1024 Mode 7 floor, a 360-degree BG2 skyline in parallax bands, a colour-math sky, palette animation and sprite weather. They use no Super FX time."),
              P("<b>Fonts:</b> Anton (SIL Open Font License 1.1) for the logo and menu title art.", small),
              P("Source code, build tools and this manual's source are all in the project repository.", small)])
 
@@ -260,6 +307,13 @@ def lic(c, n):
     items = [P(t.replace("\n", " "), st) for t in txt]
     items.append(P("<i>Anton font: Copyright 2020 The Anton Project Authors, SIL Open Font License 1.1 (scripts.sil.org/OFL). The font is not covered by the MIT License above.</i>", st))
     flow(c, items)
+
+@page("Notes")
+def notes(c, n):
+    c.setStrokeColor(colors.HexColor("#d8cdb4")); c.setLineWidth(.5)
+    y = PW - 0.85 * inch
+    while y > 0.5 * inch:
+        c.line(MG, y, PW - MG, y); y -= 0.25 * inch
 
 @page()
 def backcover(c, n):

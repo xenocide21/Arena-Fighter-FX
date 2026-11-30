@@ -231,7 +231,8 @@ def back():
         im.paste(c, (sx, y))
     # features
     f = font(SANS, 26); fb = font(SANSB, 26)
-    feats = ["Mode 7 rotating arena, drawn live by the Super FX chip",
+    feats = ["Polygon fighters drawn live by the Super FX chip",
+             "21 arenas on a rotating Mode 7 floor",
              "6 fighters, each with their own style and move set",
              "Killer Instinct style combos, up to ULTRA (21+ hits)",
              "Dizzy-and-FINISH-THEM cinematic finishing moves",
@@ -272,7 +273,7 @@ def back():
     # fine print
     d.rectangle([SP, H - 150, W - SP, H], fill=(14, 6, 34)); d.line([(SP, H - 150), (W - SP, H - 150)], fill=(255, 190, 80), width=4)
     fp = font(SANS, 19); fy = H - 138
-    lines = ["Requires a Super FX (GSU-2) capable SNES / Super Famicom cartridge setup or emulator (snes9x, bsnes, Mesen-S, ares). 1 MB LoROM / FastROM, 64 KB battery RAM.",
+    lines = ["Requires a Super FX (GSU-2) capable SNES / Super Famicom cartridge setup or emulator (snes9x, bsnes, Mesen-S, ares). 2 MB LoROM / FastROM, 64 KB battery RAM.",
              "(c) 2026 Xenocide21. Free and open source under the MIT License: you may use, copy, modify and share it. See LICENSE.",
              "Designed by Xenocide21. Programmed and illustrated with Claude, an AI model made by Anthropic. Logo font: Anton (SIL OFL 1.1).",
              "A fan-made homebrew. Not affiliated with, endorsed or sponsored by Nintendo. Super Nintendo, SNES and Super Famicom are trademarks of their owners."]
