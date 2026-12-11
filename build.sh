@@ -7,6 +7,7 @@ python3 tools/gen_assets.py
 python3 tools/fighters.py
 python3 tools/menu_art.py
 python3 tools/spc.py
+python3 tools/brrcheck.py                   # fail on BRR runs that trigger the Gaussian overflow
 python3 tools/arenas.py
 python3 tools/mkcfg.py 64                       # 2 MB LoROM (arenas in banks 32-63)
 cd build

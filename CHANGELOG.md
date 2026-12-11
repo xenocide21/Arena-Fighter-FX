@@ -4,6 +4,16 @@ Versions follow [semantic versioning](https://semver.org): major for changes tha
 controls, minor for new content and features, patch for fixes. The ROM header's version byte
 ($FFDB) holds the minor number.
 
+## 1.2.1 - 2026-12-10
+
+- **Fixed crackly sound from the S-DSP Gaussian overflow bug** (reported on itch.io). Nine of the
+  13 BRR samples (saw, square, tri, kick, snare, hit, hithv, thud, gong) contained three or more
+  consecutive -32768 values, which wrap the hardware's Gaussian interpolator and make the voice
+  crackle. The encoder now keeps range-12 nibbles at -7..7, so loud samples clip symmetrically
+  and no sample decodes below -28672. Loudness is unchanged.
+- New `tools/brrcheck.py` decodes the BRR data like the S-DSP and fails the build if any sample
+  (loop points included) has a run of three -32768 samples.
+
 ## 1.2.0 - 2026-11-29
 
 - **20 new arenas (21 in total):** The Foundry, Underground Station, Rooftop Showdown, Parking

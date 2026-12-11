@@ -111,7 +111,7 @@ def contents(c, n):
     t = Table(rows, colWidths=[W - 0.7 * inch, 0.6 * inch]); t.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), .3, colors.HexColor("#d8cdb4")), ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
     items += [t, Sp(6), P("<b>Free and open source.</b> This game and this manual are released under the MIT License (see page 22). Not for sale. Share it, change it, make your own.", small),
               P("<b>Made with AI, openly.</b> Game concept and direction: Xenocide21. Code, art and manual were written with Claude, an AI model made by Anthropic.", small),
-              P("<b>Version 1.2.0.</b> This is an independent fan-made homebrew. It is not affiliated with, endorsed or sponsored by Nintendo or any other company. Super Nintendo, SNES and Super Famicom are trademarks of their respective owners.", small)]
+              P("<b>Version 1.2.1.</b> This is an independent fan-made homebrew. It is not affiliated with, endorsed or sponsored by Nintendo or any other company. Super Nintendo, SNES and Super Famicom are trademarks of their respective owners.", small)]
     flow(c, items)
 
 from reportlab.platypus import Spacer

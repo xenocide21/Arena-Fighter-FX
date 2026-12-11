@@ -117,7 +117,8 @@ def assemble(src, org, syms):
 
 # ------------------------------------------------------------------ BRR
 def brr(samples, loop=False):
-    """16-bit samples -> BRR (filter 0 / 1, best of each block)"""
+    """16-bit samples -> BRR (filter 0 / 1, best of each block).  Unused: the game ships
+    brr_simple().  Not guarded against the Gaussian overflow (see brr_simple)."""
     while len(samples) % 16: samples.append(0)
     out = bytearray()
     p1 = p2 = 0
@@ -151,7 +152,12 @@ def brr(samples, loop=False):
     return out
 
 def brr_simple(samples, loop=False):
-    """filter-0 BRR (exact decode model: sample = (n << shift) >> 1)"""
+    """filter-0 BRR (exact decode model: sample = (n << shift) >> 1)
+
+    Range 12 with nibble -8 decodes to -32768, the value that triggers the S-DSP Gaussian
+    overflow (three in a row wrap the interpolator's 3-tap sum and the voice crackles), so at
+    range 12 the nibbles are limited to -7..7.  Loud samples clip symmetrically instead.
+    tools/brrcheck.py verifies the result."""
     while len(samples) % 16: samples.append(0)
     out = bytearray()
     nblk = len(samples) // 16
@@ -160,10 +166,11 @@ def brr_simple(samples, loop=False):
         peak = max(1, max(abs(s) for s in blk))
         rng = 0
         while rng < 12 and (7 << rng) >> 1 < peak: rng += 1
+        lo = -7 if rng == 12 else -8
         nib = []
         for s in blk:
             n = int(round(s * 2 / (1 << rng))) if rng else s
-            nib.append(max(-8, min(7, n)) & 15)
+            nib.append(max(lo, min(7, n)) & 15)
         hdr = (rng << 4)
         if b == nblk - 1: hdr |= 1 | (2 if loop else 0)
         out.append(hdr)

@@ -16,7 +16,7 @@
 - Game manual and print art: [`manual/`](manual/) (`python3 manual/make_art.py && python3 manual/make_manual.py`;
   needs reportlab). Screenshots in `preview/` and the manual's arena shots: `python3 test/make_previews.py`
   (after `./build.sh`; needs the snes9x libretro core). Known issues and plans: [TODO.md](TODO.md).
-- **Version 1.2.0** (21 arenas). History: [CHANGELOG.md](CHANGELOG.md).
+- **Version 1.2.1** (21 arenas). History: [CHANGELOG.md](CHANGELOG.md).
 - Not affiliated with or endorsed by Nintendo.
 
 ---
